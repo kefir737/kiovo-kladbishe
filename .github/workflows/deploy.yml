@@ -9,8 +9,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -23,6 +21,4 @@ jobs:
             cd /opt/kladbishe/vps
             git fetch origin main
             git reset --hard origin/main
-            docker compose build
-            docker compose up -d --force-recreate --remove-orphans
-            docker compose ps
+            bash vps/deploy-native.sh
