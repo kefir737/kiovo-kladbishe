@@ -31,29 +31,22 @@ docker exec "$MYSQL_CONTAINER" mysqldump -uroot -pkiovo2024 kiovo_cms > "$BACKUP
 cp -a "$BACKUP_DIR/kiovo-mysql-${STAMP}.sql" "$BACKUP_DIR/kiovo-mysql-latest.sql"
 
 if ! command -v pgloader >/dev/null 2>&1; then
-  echo "Installing pgloader ..."
-  DEBIAN_FRONTEND=noninteractive apt-get install -y pgloader
+  true  # optional; Python migrator used below
 fi
 
-MYSQL_IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$MYSQL_CONTAINER")"
+MYSQL_IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' kiovo-db 2>/dev/null || docker compose ps -q db | xargs docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')"
 if [[ -z "$MYSQL_IP" ]]; then
   echo "Could not resolve MySQL container IP" >&2
   exit 1
 fi
 
-echo "MySQL at ${MYSQL_IP}:3306 → PostgreSQL kiovo_cms ..."
-
-LOAD_FILE="$(mktemp)"
-cat > "$LOAD_FILE" <<EOF
-LOAD DATABASE
-  FROM mysql://root:kiovo2024@${MYSQL_IP}:3306/kiovo_cms
-  INTO postgresql://kiovo:${KIOVO_DB_PASSWORD}@localhost/kiovo_cms
-WITH include drop, create tables, create indexes, reset sequences
-SET PostgreSQL PARAMETERS search_path TO 'public', work_mem to '16MB', maintenance_work_mem to '128MB';
-EOF
-
-pgloader "$LOAD_FILE"
-rm -f "$LOAD_FILE"
+echo "MySQL ${MYSQL_IP}:3306 → PostgreSQL kiovo_cms (Python) ..."
+set -a
+# shellcheck disable=SC1090
+source "$ENV_FILE"
+set +a
+export MYSQL_HOST="$MYSQL_IP"
+/opt/kladbishe/venv/bin/python "$COMPOSE_DIR/vps/scripts/migrate-mysql-to-postgres.py"
 
 sudo -u postgres psql -d kiovo_cms -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO kiovo; GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO kiovo; GRANT USAGE ON SCHEMA public TO kiovo;"
 
