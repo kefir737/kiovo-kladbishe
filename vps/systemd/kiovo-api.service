@@ -1,0 +1,20 @@
+[Unit]
+Description=Kiovo Cemetery CMS API (native)
+Documentation=file:/opt/kladbishe/vps/README-native.md
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/kladbishe/vps/backend
+EnvironmentFile=-/opt/kladbishe/vps/.env
+Environment=UPLOAD_DIR=/var/lib/kiovo/uploads
+ExecStart=/opt/kladbishe/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8102
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

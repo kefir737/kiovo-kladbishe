@@ -25,7 +25,7 @@ app = FastAPI(title="Kiovo Cemetery CMS")
 init_db()
 
 # Создаём директорию для загрузок
-UPLOAD_DIR = Path("/app/uploads")
+UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", "/app/uploads"))
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 # Монтируем статику для загруженных файлов

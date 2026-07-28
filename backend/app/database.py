@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, Column, Integer, String, Text, Boolean, text
+from sqlalchemy import create_engine, Column, Integer, String, Text, Boolean, text, inspect
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 import json
@@ -56,10 +56,10 @@ DEFAULT_FAQ_ITEMS = [
     },
 ]
 
-# MySQL connection string
+# Docker: MySQL. Native: postgresql+psycopg2://kiovo:PASS@localhost:5432/kiovo_cms
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "mysql+pymysql://root:kiovo2024@db:3306/kiovo_cms?charset=utf8mb4"
+    "mysql+pymysql://root:kiovo2024@db:3306/kiovo_cms?charset=utf8mb4",
 )
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
@@ -130,12 +130,12 @@ def init_db():
             db.add(admin)
             print("Created default admin user: admin / admin123")
         
-        # Lightweight migration for existing MySQL table
-        try:
-            db.execute(text("ALTER TABLE gallery_images ADD COLUMN alt VARCHAR(255) DEFAULT ''"))
-            db.commit()
-        except Exception:
-            db.rollback()
+        # Lightweight migration: add alt column if missing (MySQL + PostgreSQL)
+        if "gallery_images" in inspect(engine).get_table_names():
+            cols = {c["name"] for c in inspect(engine).get_columns("gallery_images")}
+            if "alt" not in cols:
+                db.execute(text("ALTER TABLE gallery_images ADD COLUMN alt VARCHAR(255) DEFAULT ''"))
+                db.commit()
 
         initial_content = [
             ContentBlock(
