@@ -4,6 +4,7 @@
 set -euo pipefail
 
 KIOVO_DIR="${KIOVO_DIR:-/opt/kladbishe/vps}"
+VENV_DIR="${VENV_DIR:-/opt/kladbishe/venv}"
 STATIC_DIR="${STATIC_DIR:-/var/www/kladbishe-kiovo/html}"
 
 cd "$KIOVO_DIR"
@@ -17,7 +18,7 @@ npm run build
 mkdir -p "$STATIC_DIR"
 rsync -a --delete dist/ "$STATIC_DIR/"
 
-"$KIOVO_DIR/venv/bin/pip" install -r backend/requirements.txt -q
+"$VENV_DIR/bin/pip" install -r "$KIOVO_DIR/backend/requirements.txt" -q
 systemctl restart kiovo-api
 nginx -t && systemctl reload nginx
 
